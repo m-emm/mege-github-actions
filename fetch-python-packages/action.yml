@@ -1,0 +1,38 @@
+name: fetch-python-packages
+description: Fetch immutable S3 wheels
+inputs:
+  bucket:
+    description: bucket for fetch
+    required: true
+  prefix:
+    description: prefix for fetch
+    required: true
+  requirements:
+    description: requirements for fetch
+    required: true
+  destination:
+    description: destination for fetch
+    required: true
+outputs:
+  directory:
+    description: Verified directory
+    value: ${{ steps.tool.outputs.directory }}
+  receipt:
+    description: Verified receipt
+    value: ${{ steps.tool.outputs.receipt }}
+runs:
+  using: composite
+  steps:
+    - id: tool
+      shell: bash
+      env:
+        INPUT_BUCKET: ${{ inputs.bucket }}
+        INPUT_PREFIX: ${{ inputs.prefix }}
+        INPUT_REQUIREMENTS: ${{ inputs.requirements }}
+        INPUT_DESTINATION: ${{ inputs.destination }}
+      run: |
+        set -euo pipefail
+        tool=$(mktemp -d)
+        python -m venv "$tool"
+        "$tool/bin/python" -I -m pip install --quiet "$GITHUB_ACTION_PATH/.."
+        "$tool/bin/mege-python-artifacts" fetch --bucket "$INPUT_BUCKET" --prefix "$INPUT_PREFIX" --requirements "$INPUT_REQUIREMENTS" --destination "$INPUT_DESTINATION"

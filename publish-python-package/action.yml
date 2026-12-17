@@ -1,0 +1,52 @@
+name: publish-python-package
+description: Publish immutable S3 wheels
+inputs:
+  bucket:
+    description: bucket for publish
+    required: true
+  prefix:
+    description: prefix for publish
+    required: true
+  directory:
+    description: directory for publish
+    required: true
+  package:
+    description: package for publish
+    required: true
+  version:
+    description: version for publish
+    required: true
+  commit:
+    description: commit for publish
+    required: true
+outputs:
+  package:
+    description: Verified package
+    value: ${{ steps.tool.outputs.package }}
+  version:
+    description: Verified version
+    value: ${{ steps.tool.outputs.version }}
+  manifest:
+    description: Verified manifest
+    value: ${{ steps.tool.outputs.manifest }}
+  requirement:
+    description: Verified requirement
+    value: ${{ steps.tool.outputs.requirement }}
+runs:
+  using: composite
+  steps:
+    - id: tool
+      shell: bash
+      env:
+        INPUT_BUCKET: ${{ inputs.bucket }}
+        INPUT_PREFIX: ${{ inputs.prefix }}
+        INPUT_DIRECTORY: ${{ inputs.directory }}
+        INPUT_PACKAGE: ${{ inputs.package }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_COMMIT: ${{ inputs.commit }}
+      run: |
+        set -euo pipefail
+        tool=$(mktemp -d)
+        python -m venv "$tool"
+        "$tool/bin/python" -I -m pip install --quiet "$GITHUB_ACTION_PATH/.."
+        "$tool/bin/mege-python-artifacts" publish --bucket "$INPUT_BUCKET" --prefix "$INPUT_PREFIX" --directory "$INPUT_DIRECTORY" --package "$INPUT_PACKAGE" --version "$INPUT_VERSION" --commit "$INPUT_COMMIT"
