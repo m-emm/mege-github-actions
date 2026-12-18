@@ -3,6 +3,7 @@ import logging
 
 from botocore.exceptions import ClientError
 
+from python_artifacts.latest import promote
 from python_artifacts.manifest import (
     artifact_kind,
     check_wheel,
@@ -23,7 +24,7 @@ def create(s3, bucket, key, data):
         raise ValueError(f"Conflicting bytes at {key}. Use a new version.")
 
 
-def publish(s3, bucket, prefix, directory, commit, package, version):
+def publish(s3, bucket, prefix, directory, commit, package, version, advance=False):
     expected = release(package, version)
     base = f"{prefix}/{package}/{version}"
     files = {}
@@ -46,7 +47,10 @@ def publish(s3, bucket, prefix, directory, commit, package, version):
         create(s3, bucket, f"{base}/{name}", data)
     key = f"{base}/manifest.json"
     create(s3, bucket, key, json.dumps(manifest, sort_keys=True, indent=2).encode())
+    if advance:
+        promote(s3, bucket, f"{prefix}/{package}/latest.json", manifest)
     return {
+        "sha256": wheel["sha256"],
         "package": package,
         "version": version,
         "manifest": key,

@@ -24,6 +24,7 @@ def main():
             command.add_argument("--requirements", type=Path, required=True)
             command.add_argument("--destination", type=Path, required=True)
         else:
+            command.add_argument("--advance", action="store_true")
             command.add_argument("--directory", type=Path, required=True)
             for name in ("commit", "package", "version"):
                 command.add_argument("--" + name, required=True)

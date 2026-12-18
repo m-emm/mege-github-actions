@@ -19,7 +19,13 @@ inputs:
   commit:
     description: commit for publish
     required: true
+  advance:
+    description: Advance latest.json after immutable publication
+    default: "false"
 outputs:
+  sha256:
+    description: Published wheel digest
+    value: ${{ steps.tool.outputs.sha256 }}
   package:
     description: Verified package
     value: ${{ steps.tool.outputs.package }}
@@ -38,6 +44,7 @@ runs:
     - id: tool
       shell: bash
       env:
+        ADVANCE: ${{ inputs.advance }}
         INPUT_BUCKET: ${{ inputs.bucket }}
         INPUT_PREFIX: ${{ inputs.prefix }}
         INPUT_DIRECTORY: ${{ inputs.directory }}
@@ -49,4 +56,6 @@ runs:
         tool=$(mktemp -d)
         python -m venv "$tool"
         "$tool/bin/python" -I -m pip install --quiet "$GITHUB_ACTION_PATH/.."
-        "$tool/bin/mege-python-artifacts" publish --bucket "$INPUT_BUCKET" --prefix "$INPUT_PREFIX" --directory "$INPUT_DIRECTORY" --package "$INPUT_PACKAGE" --version "$INPUT_VERSION" --commit "$INPUT_COMMIT"
+        flags=()
+        if [[ "$ADVANCE" == true ]]; then flags+=(--advance); fi
+        "$tool/bin/mege-python-artifacts" publish --bucket "$INPUT_BUCKET" --prefix "$INPUT_PREFIX" --directory "$INPUT_DIRECTORY" --package "$INPUT_PACKAGE" --version "$INPUT_VERSION" --commit "$INPUT_COMMIT" "${flags[@]}"
