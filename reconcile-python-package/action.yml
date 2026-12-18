@@ -1,0 +1,42 @@
+name: Reconcile Python package
+description: Verify the newest published wheel and push updated pins from an ephemeral main checkout
+inputs:
+  bucket:
+    description: Artifact bucket
+    required: true
+  prefix:
+    description: Artifact prefix
+    required: true
+  package:
+    description: Normalized distribution name
+    required: true
+  lock:
+    description: Hash-pinned requirements file
+    required: true
+  metadata:
+    description: Optional setup.cfg containing the same version pin
+    default: ""
+outputs:
+  changed:
+    description: Whether this run pushed a new lock
+    value: ${{ steps.update.outputs.changed }}
+runs:
+  using: composite
+  steps:
+    - id: update
+      shell: bash
+      env:
+        BUCKET: ${{ inputs.bucket }}
+        PREFIX: ${{ inputs.prefix }}
+        PACKAGE: ${{ inputs.package }}
+        LOCK: ${{ inputs.lock }}
+        METADATA: ${{ inputs.metadata }}
+      run: |
+        set -euo pipefail
+        tool=$(mktemp -d)
+        python -m venv "$tool"
+        "$tool/bin/python" -I -m pip install --quiet "$GITHUB_ACTION_PATH/.."
+        flags=()
+        if [[ -n "$METADATA" ]]; then flags+=(--metadata "$METADATA"); fi
+        "$tool/bin/python" -I -c 'from python_artifacts.latest import main; main()' \
+          --bucket "$BUCKET" --prefix "$PREFIX" --package "$PACKAGE" --lock "$LOCK" "${flags[@]}"
